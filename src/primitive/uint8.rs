@@ -39,11 +39,7 @@ pub fn lean_uint8_mul(a1: u8, a2: u8) -> u8 {
 
 #[inline(always)]
 pub fn lean_uint8_div(a1: u8, a2: u8) -> u8 {
-    if a2 == 0 {
-        0
-    } else {
-        a1 / a2
-    }
+    a1.checked_div(a2).unwrap_or(0)
 }
 
 #[inline(always)]

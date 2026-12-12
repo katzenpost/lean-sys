@@ -33,11 +33,7 @@ pub fn lean_uint64_mul(a1: u64, a2: u64) -> u64 {
 
 #[inline(always)]
 pub fn lean_uint64_div(a1: u64, a2: u64) -> u64 {
-    if a2 == 0 {
-        0
-    } else {
-        a1 / a2
-    }
+    a1.checked_div(a2).unwrap_or(0)
 }
 
 #[inline(always)]
@@ -119,7 +115,16 @@ pub fn lean_uint64_to_usize(a: u64) -> usize {
     a as usize
 }
 
+#[inline]
+pub fn lean_uint64_mix_hash(h: u64, k: u64) -> u64 {
+    let m: u64 = 0xc6a4a7935bd1e995;
+    let r = 47;
+    let mut k = k.wrapping_mul(m);
+    k ^= k >> r;
+    k ^= m;
+    (h ^ k).wrapping_mul(m)
+}
+
 extern "C" {
     pub fn lean_uint64_of_big_nat(a: b_lean_obj_arg) -> u64;
-    pub fn lean_uint64_mix_hash(a1: u64, a2: u64) -> u64;
 }

@@ -105,3 +105,59 @@ extern "C" {
     pub fn lean_float_of_bits(a: u64) -> f64;
     pub fn lean_float_to_bits(a: f64) -> u64;
 }
+
+/// IEEE 754-2019 minimum: NaN if either is NaN, and -0 below +0.
+#[inline]
+pub fn lean_float_minimum(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        return a + b;
+    }
+    if a == b {
+        return if a.is_sign_negative() { a } else { b };
+    }
+    if a < b {
+        a
+    } else {
+        b
+    }
+}
+
+/// IEEE 754-2019 minimumNumber: a NaN loses to a number, and -0 is below +0.
+#[inline]
+pub fn lean_float_minimum_number(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        if a.is_nan() && b.is_nan() {
+            return a + b;
+        }
+        return if a.is_nan() { b } else { a };
+    }
+    lean_float_minimum(a, b)
+}
+
+/// IEEE 754-2019 maximum: NaN if either is NaN, and +0 above -0.
+#[inline]
+pub fn lean_float_maximum(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        return a + b;
+    }
+    if a == b {
+        return if a.is_sign_negative() { b } else { a };
+    }
+    if a > b {
+        a
+    } else {
+        b
+    }
+}
+
+/// IEEE 754-2019 maximumNumber: a NaN loses to a number, and +0 is above -0.
+#[inline]
+pub fn lean_float_maximum_number(a: f64, b: f64) -> f64 {
+    if a.is_nan() || b.is_nan() {
+        if a.is_nan() && b.is_nan() {
+            return a + b;
+        }
+        return if a.is_nan() { b } else { a };
+    }
+    lean_float_maximum(a, b)
+}

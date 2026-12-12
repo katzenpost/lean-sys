@@ -112,3 +112,59 @@ extern "C" {
     pub fn lean_float32_of_bits(a: u32) -> f32;
     pub fn lean_float32_to_bits(a: f32) -> u32;
 }
+
+/// IEEE 754-2019 minimum: NaN if either is NaN, and -0 below +0.
+#[inline]
+pub fn lean_float32_minimum(a: f32, b: f32) -> f32 {
+    if a.is_nan() || b.is_nan() {
+        return a + b;
+    }
+    if a == b {
+        return if a.is_sign_negative() { a } else { b };
+    }
+    if a < b {
+        a
+    } else {
+        b
+    }
+}
+
+/// IEEE 754-2019 minimumNumber: a NaN loses to a number, and -0 is below +0.
+#[inline]
+pub fn lean_float32_minimum_number(a: f32, b: f32) -> f32 {
+    if a.is_nan() || b.is_nan() {
+        if a.is_nan() && b.is_nan() {
+            return a + b;
+        }
+        return if a.is_nan() { b } else { a };
+    }
+    lean_float32_minimum(a, b)
+}
+
+/// IEEE 754-2019 maximum: NaN if either is NaN, and +0 above -0.
+#[inline]
+pub fn lean_float32_maximum(a: f32, b: f32) -> f32 {
+    if a.is_nan() || b.is_nan() {
+        return a + b;
+    }
+    if a == b {
+        return if a.is_sign_negative() { b } else { a };
+    }
+    if a > b {
+        a
+    } else {
+        b
+    }
+}
+
+/// IEEE 754-2019 maximumNumber: a NaN loses to a number, and +0 is above -0.
+#[inline]
+pub fn lean_float32_maximum_number(a: f32, b: f32) -> f32 {
+    if a.is_nan() || b.is_nan() {
+        if a.is_nan() && b.is_nan() {
+            return a + b;
+        }
+        return if a.is_nan() { b } else { a };
+    }
+    lean_float32_maximum(a, b)
+}

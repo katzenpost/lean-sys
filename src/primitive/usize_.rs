@@ -33,11 +33,7 @@ pub fn lean_usize_mul(a1: usize, a2: usize) -> usize {
 
 #[inline(always)]
 pub fn lean_usize_div(a1: usize, a2: usize) -> usize {
-    if a2 == 0 {
-        0
-    } else {
-        a1 / a2
-    }
+    a1.checked_div(a2).unwrap_or(0)
 }
 
 #[inline(always)]
@@ -118,5 +114,4 @@ pub fn lean_usize_to_uint64(a: usize) -> u64 {
 
 extern "C" {
     pub fn lean_usize_of_big_nat(a: b_lean_obj_arg) -> usize;
-    pub fn lean_usize_mix_hash(a1: usize, a2: usize) -> usize;
 }
