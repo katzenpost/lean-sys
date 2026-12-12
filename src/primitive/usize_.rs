@@ -33,11 +33,7 @@ pub fn lean_usize_mul(a1: usize, a2: usize) -> usize {
 
 #[inline(always)]
 pub fn lean_usize_div(a1: usize, a2: usize) -> usize {
-    if a2 == 0 {
-        0
-    } else {
-        a1 / a2
-    }
+    a1.checked_div(a2).unwrap_or(0)
 }
 
 #[inline(always)]

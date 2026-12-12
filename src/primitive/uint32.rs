@@ -38,11 +38,7 @@ pub fn lean_uint32_mul(a1: u32, a2: u32) -> u32 {
 
 #[inline(always)]
 pub fn lean_uint32_div(a1: u32, a2: u32) -> u32 {
-    if a2 == 0 {
-        0
-    } else {
-        a1 / a2
-    }
+    a1.checked_div(a2).unwrap_or(0)
 }
 
 #[inline(always)]

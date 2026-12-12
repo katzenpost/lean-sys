@@ -14,7 +14,7 @@ pub struct LeanAlloc;
 
 extern "C" {
     fn aligned_alloc(align: usize, size: usize) -> *mut u8;
-    fn free(ptr: *mut u8);
+    fn free(ptr: *mut core::ffi::c_void);
 }
 
 unsafe impl GlobalAlloc for LeanAlloc {
@@ -28,7 +28,7 @@ unsafe impl GlobalAlloc for LeanAlloc {
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, _layout: Layout) {
-        free(ptr);
+        free(ptr.cast());
     }
 }
 

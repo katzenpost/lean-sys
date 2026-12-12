@@ -39,11 +39,7 @@ pub fn lean_uint16_mul(a1: u16, a2: u16) -> u16 {
 
 #[inline(always)]
 pub fn lean_uint16_div(a1: u16, a2: u16) -> u16 {
-    if a2 == 0 {
-        0
-    } else {
-        a1 / a2
-    }
+    a1.checked_div(a2).unwrap_or(0)
 }
 
 #[inline(always)]
