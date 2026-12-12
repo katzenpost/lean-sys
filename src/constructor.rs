@@ -27,8 +27,8 @@ pub unsafe fn lean_alloc_ctor(
 ) -> *mut lean_object {
     debug_assert!(
         tag <= LeanMaxCtorTag as c_uint
-            && num_objs < LEAN_MAX_CTOR_FIELDS
-            && scalar_sz < LEAN_MAX_CTOR_SCALARS_SIZE
+            && num_objs <= LEAN_MAX_CTOR_NUM_OBJS
+            && scalar_sz <= LEAN_MAX_CTOR_SCALARS_SIZE
     );
     let o = lean_alloc_ctor_memory(lean_usize_add_checked(
         lean_usize_add_checked(

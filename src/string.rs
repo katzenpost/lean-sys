@@ -171,7 +171,8 @@ extern "C" {
     /// Equivalent to [`lean_copy_string`] but used as a gadget to spot string non-linearities in
     /// profiles. Panics if `s` is marked linear.
     pub fn lean_copy_string_nonlinear(s: lean_obj_arg, cap: usize) -> lean_obj_res;
-    pub fn lean_string_push(s: lean_obj_arg, c: u32) -> lean_obj_res;
+    /// The slow path of [`lean_string_push`]: copies or grows `s`.
+    pub fn lean_string_push_cold(s: lean_obj_arg, c: u32) -> lean_obj_res;
     pub fn lean_string_append(s1: lean_obj_arg, s2: lean_obj_arg) -> lean_obj_res;
     pub fn lean_string_mk(cs: lean_obj_arg) -> lean_obj_res;
     pub fn lean_string_data(s: lean_obj_arg) -> lean_obj_res;
@@ -201,4 +202,46 @@ extern "C" {
     ) -> u8;
     pub fn lean_slice_hash(s: b_lean_obj_arg) -> u64;
     pub fn lean_slice_dec_lt(s1: b_lean_obj_arg, s2: b_lean_obj_arg) -> u8;
+}
+
+/// Appends `c` in place when `s` is exclusive and has room, as lean.h does since Lean 4.36;
+/// otherwise [`lean_string_push_cold`].
+#[inline]
+pub unsafe fn lean_string_push(s: lean_obj_arg, c: u32) -> lean_obj_res {
+    if lean_is_exclusive(s) {
+        let o = lean_to_string(s);
+        let sz = (*o).m_size; // includes the terminating NUL
+        if sz + 4 <= (*o).m_capacity {
+            let d = (lean_string_cstr(s) as *mut u8).add(sz - 1);
+            let n = match c {
+                0..=0x7f => {
+                    *d = c as u8;
+                    1
+                }
+                0x80..=0x7ff => {
+                    *d = (0xc0 | (c >> 6)) as u8;
+                    *d.add(1) = (0x80 | (c & 0x3f)) as u8;
+                    2
+                }
+                0x800..=0xffff => {
+                    *d = (0xe0 | (c >> 12)) as u8;
+                    *d.add(1) = (0x80 | ((c >> 6) & 0x3f)) as u8;
+                    *d.add(2) = (0x80 | (c & 0x3f)) as u8;
+                    3
+                }
+                _ => {
+                    *d = (0xf0 | (c >> 18)) as u8;
+                    *d.add(1) = (0x80 | ((c >> 12) & 0x3f)) as u8;
+                    *d.add(2) = (0x80 | ((c >> 6) & 0x3f)) as u8;
+                    *d.add(3) = (0x80 | (c & 0x3f)) as u8;
+                    4
+                }
+            };
+            *d.add(n) = 0;
+            (*o).m_size = sz + n;
+            (*o).m_length += 1;
+            return s;
+        }
+    }
+    lean_string_push_cold(s, c)
 }

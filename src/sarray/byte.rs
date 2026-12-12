@@ -72,4 +72,11 @@ extern "C" {
     pub fn lean_byte_array_data(a: lean_obj_arg) -> lean_obj_res;
     pub fn lean_byte_array_hash(a: b_lean_obj_arg) -> u64;
     pub fn lean_byte_array_push(a: lean_obj_arg, b: u8) -> lean_obj_res;
+    pub fn lean_byte_array_lt(s1: b_lean_obj_arg, s2: b_lean_obj_arg) -> bool;
+    pub fn lean_byte_array_compare(s1: b_lean_obj_arg, s2: b_lean_obj_arg) -> u8;
+}
+
+#[inline(always)]
+pub unsafe fn lean_byte_array_dec_lt(s1: b_lean_obj_arg, s2: b_lean_obj_arg) -> u8 {
+    lean_byte_array_lt(s1, s2) as u8
 }

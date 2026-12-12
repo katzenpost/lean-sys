@@ -71,8 +71,9 @@ pub const LeanTask: u8 = 252;
 pub const LeanRef: u8 = 253;
 pub const LeanExternal: u8 = 254;
 pub const LeanReserved: u8 = 255;
-pub const LEAN_MAX_CTOR_FIELDS: u32 = 256;
-pub const LEAN_MAX_CTOR_SCALARS_SIZE: u32 = 1024;
+/// The number of object fields must be storable in `m_other:8`.
+pub const LEAN_MAX_CTOR_NUM_OBJS: u32 = 255;
+pub const LEAN_MAX_CTOR_SCALARS_SIZE: u32 = 1023;
 
 const_assert! {
     layout_compat::<c_int, i32>() ||
@@ -465,6 +466,11 @@ pub unsafe fn lean_obj_tag(o: *const lean_object) -> c_uint {
     } else {
         lean_ptr_tag(o) as c_uint
     }
+}
+
+#[inline(always)]
+pub unsafe fn lean_obj_tag_nat(o: b_lean_obj_arg) -> *mut lean_object {
+    lean_box(lean_obj_tag(o) as usize)
 }
 
 #[inline(always)]

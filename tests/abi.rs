@@ -320,3 +320,72 @@ fn checked_sizes_panic_on_overflow() {
     assert_eq!(lean_usize_add_checked(2, 3), 5);
     assert_eq!(lean_usize_mul_checked(2, 3), 6);
 }
+
+/// Lean 4.36 made `lean_string_push` inline with an in-place fast path; the result must match
+/// the runtime's slow path for every UTF-8 length, both with room and without.
+#[test]
+fn string_push_matches_runtime() {
+    init();
+    unsafe {
+        for c in ['a', 'é', '€', '🦀'] {
+            // With room: an exclusive string of capacity well above its size.
+            let s = lean_mk_string(c"ab".as_ptr().cast());
+            let roomy = lean_string_push(lean_string_push_cold(s, 'x' as u32), c as u32);
+            // Without room, or shared: the cold path.
+            let t = lean_mk_string(c"abx".as_ptr().cast());
+            lean_inc(t);
+            let shared = lean_string_push(t, c as u32);
+            let want = format!("abx{c}");
+            for o in [roomy, shared] {
+                let bytes =
+                    core::slice::from_raw_parts(lean_string_cstr(o), lean_string_size(o) - 1);
+                assert_eq!(bytes, want.as_bytes());
+                assert_eq!(lean_string_len(o), want.chars().count());
+                assert_eq!(*lean_string_cstr(o).add(lean_string_size(o) - 1), 0);
+            }
+            assert_eq!(lean_string_size(t), 4, "a shared string is not changed");
+            for o in [roomy, shared, t] {
+                lean_dec(o);
+            }
+        }
+    }
+}
+
+#[test]
+fn byte_array_order_and_tag_nat() {
+    init();
+    unsafe {
+        let mk = |bytes: &[u8]| {
+            let o = lean_alloc_sarray(1, bytes.len(), bytes.len());
+            core::ptr::copy_nonoverlapping(bytes.as_ptr(), lean_sarray_cptr(o), bytes.len());
+            o
+        };
+        let (a, b) = (mk(b"abc"), mk(b"abd"));
+        assert!(lean_byte_array_lt(a, b));
+        assert!(!lean_byte_array_lt(b, a));
+        assert_eq!(lean_byte_array_dec_lt(a, b), 1);
+        // Ordering: lt, eq, gt.
+        assert_eq!(lean_byte_array_compare(a, b), 0);
+        assert_eq!(lean_byte_array_compare(a, a), 1);
+        assert_eq!(lean_byte_array_compare(b, a), 2);
+        assert_eq!(lean_unbox(lean_obj_tag_nat(lean_box(3))), 3);
+        let o = lean_alloc_ctor(2, 0, 0);
+        assert_eq!(lean_unbox(lean_obj_tag_nat(o)), 2);
+        for o in [a, b, o] {
+            lean_dec(o);
+        }
+    }
+}
+
+#[test]
+fn float_minimum_and_maximum() {
+    assert!(lean_float_minimum(f64::NAN, 1.0).is_nan());
+    assert_eq!(lean_float_minimum_number(f64::NAN, 1.0), 1.0);
+    assert!(lean_float_minimum(-0.0, 0.0).is_sign_negative());
+    assert!(lean_float_maximum(-0.0, 0.0).is_sign_positive());
+    assert_eq!(lean_float_maximum(1.0, 2.0), 2.0);
+    assert_eq!(lean_float_maximum_number(2.0, f64::NAN), 2.0);
+    assert!(lean_float32_minimum(f32::NAN, 1.0).is_nan());
+    assert_eq!(lean_float32_minimum(1.0, 2.0), 1.0);
+    assert!(lean_float32_maximum_number(-0.0, 0.0).is_sign_positive());
+}
